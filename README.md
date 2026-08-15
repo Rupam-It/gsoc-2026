@@ -1,8 +1,8 @@
-GSoC 2026 final report by Rupam
+# GSoC 2026 Final Report — Rupam
 
 project : https://summerofcode.withgoogle.com/programs/2026/projects/iGyBNWXX
 
-mentors : Radostin Stoyanov, Adrian Reber, Prajwal Nadig
+mentors : **Radostin Stoyanov**, **Adrian Reber**, **Prajwal Nadig**
 
 proposal: https://docs.google.com/document/d/1MVgEdcJo199HZV5a6rC9gdAIepxJ_NAQpgrVKXDN4rg/edit?usp=sharing
 
@@ -39,7 +39,7 @@ checkpoint lifecycle manager: administrators declare both *when* checkpoints are
 created and *how long* they are kept, as Kubernetes resources, with no custom
 scripting required.
 
-## overview: 
+## overview
 
 The Checkpoint-Restore Operator for Kubernetes provides mechanisms for managing container checkpoints and their retention, but it previously lacked support for automatically creating checkpoints based on user-defined policies. This project extends the operator by introducing policy-based automated checkpointing, enabling users to declaratively define conditions under which checkpoints should be created.
 
@@ -290,7 +290,9 @@ ensures the action script is in place, an HTTP client in the controller for
 delivering maps, and a node-agent DaemonSet plus a coordinator Service in the Helm
 chart.
 
-### prs 
+## current state
+
+Five pull requests have been merged. The operator can now create checkpoints automatically via time, resource, event and annotation triggers, protect individual archives from garbage collection, restore containers through a `PodRestore` resource, and checkpoint entire workloads as one unit with optional coordinated freeze. Three pull requests are open and under review; once they land the operator will cover the full lifecycle — automated creation, consistent volume snapshots, retention with pinning, external replication, and restore.
 
 | # | title | status |
 | --- | --- | --- |
@@ -305,7 +307,7 @@ chart.
 
 
 
-## challanges
+## challenges
 
 **Restoring is much harder than checkpointing.** Taking a checkpoint is one call to
 a kubelet endpoint; there is no equivalent API for bringing an archive back. The
