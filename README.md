@@ -12,31 +12,44 @@ proposal: https://docs.google.com/document/d/1MVgEdcJo199HZV5a6rC9gdAIepxJ_NAQpg
 
 This project extends the [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator) to make it a complete checkpoint lifecycle manager. Administrators now declare both *when* checkpoints are created and *how long* they are kept as Kubernetes resources, with no custom scripting required.
 
-The work introduces a `CheckpointSchedule` CRD with four independent trigger types (time, resource, event, annotation), checkpoint pinning to protect archives from garbage collection, a `WorkloadCheckpoint` CRD for whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots for checkpoint/restore consistency, external S3-compatible storage groundwork, and a `PodRestore` CRD for the restore side. Five pull requests have been merged; three are open and under review.
+The work introduces a `CheckpointSchedule` CRD with four independent trigger types (time, resource, event, annotation), checkpoint pinning to protect archives from garbage collection, a `WorkloadCheckpoint` CRD for whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots for checkpoint/restore consistency, external S3-compatible storage groundwork via a `CheckpointArchive` CRD and a `checkpoint-syncer` DaemonSet, and a `PodRestore` CRD for the restore side. Five pull requests have been merged; three are open and under review.
+
+## architecture
 
 ```
-Kubernetes resources
-        │
-        ├── CheckpointSchedule
-        ├── WorkloadCheckpoint
-        └── PodRestore
-                │
-                ▼
-           Controllers
-                │
-        ┌───────┴────────┐
-        │                │
-   checkpoint          restore
-        │                │
-        ▼                ▼
-     kubelet          cri-proxy
-        │                │
-        ▼                ▼
-    archives       restored workload
-        │
-   ┌────┼─────┐
-   │    │     │
-  GC  S3   snapshots
+         Kubernetes resources
+                  │
+    ┌─────────────┼──────────────┬──────────────┐
+    │             │              │              │
+CheckpointSchedule  WorkloadCheckpoint  CheckpointArchive  PodRestore
+                  │                                        │
+                  └──────────────┬─────────────────────────┘
+                                 │
+                                 ▼
+                            Controllers
+                                 │
+                    ┌────────────┴────────────┐
+                    │                         │
+               checkpoint                  restore
+                    │                         │
+                    ▼                         ▼
+                 kubelet                  cri-proxy
+                    ▲                         │
+                    │ (coordinated            ▼
+                    │  mode only)      restored workload
+               node-agent
+             + coordinator
+               barrier
+                    │
+                 archives
+                    │
+            ┌───────┼──────────┐
+            │       │          │
+            GC   syncer     snapshots
+                    │
+                    S3
+         (checkpoint-syncer DaemonSet
+          reads CheckpointArchive records)
 ```
 
 ## introduction
