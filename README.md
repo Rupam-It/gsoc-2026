@@ -8,11 +8,38 @@ proposal: https://docs.google.com/document/d/1MVgEdcJo199HZV5a6rC9gdAIepxJ_NAQpg
 
 
 
-## introduction 
+## overview
 
-This report summarises the work I completed during Google Summer of Code 2026 with
-[CRIU](https://criu.org/), on the project *Kubernetes Operator for Automated
-Policy-Based Checkpointing*.
+This project extends the [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator) to make it a complete checkpoint lifecycle manager. Administrators now declare both *when* checkpoints are created and *how long* they are kept as Kubernetes resources, with no custom scripting required.
+
+The work introduces a `CheckpointSchedule` CRD with four independent trigger types (time, resource, event, annotation), checkpoint pinning to protect archives from garbage collection, a `WorkloadCheckpoint` CRD for whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots for checkpoint/restore consistency, external S3-compatible storage groundwork, and a `PodRestore` CRD for the restore side. Five pull requests have been merged; three are open and under review.
+
+```
+Kubernetes resources
+        │
+        ├── CheckpointSchedule
+        ├── WorkloadCheckpoint
+        └── PodRestore
+                │
+                ▼
+           Controllers
+                │
+        ┌───────┴────────┐
+        │                │
+   checkpoint          restore
+        │                │
+        ▼                ▼
+     kubelet          cri-proxy
+        │                │
+        ▼                ▼
+    archives       restored workload
+        │
+   ┌────┼─────┐
+   │    │     │
+  GC  S3   snapshots
+```
+
+## introduction
 
 CRIU (Checkpoint/Restore In Userspace) makes it possible to freeze a running
 process tree, write its complete state to disk, and later restore it — on the same
@@ -39,37 +66,9 @@ checkpoint lifecycle manager: administrators declare both *when* checkpoints are
 created and *how long* they are kept, as Kubernetes resources, with no custom
 scripting required.
 
-## overview
+## work completed
 
-The Checkpoint-Restore Operator for Kubernetes provides mechanisms for managing container checkpoints and their retention, but it previously lacked support for automatically creating checkpoints based on user-defined policies. This project extends the operator by introducing policy-based automated checkpointing, enabling users to declaratively define conditions under which checkpoints should be created.
-
-The project introduces a new CheckpointSchedule Custom Resource Definition (CRD) and a controller that supports multiple checkpoint triggers, including cron-based schedules, CPU and memory resource thresholds, Kubernetes cluster events such as node drain, pod eviction and preemption, and application-level signals through pod annotations. 
-
-Each trigger is independent and optional, so a single schedule can combine several
-of them, but all of them share one code path underneath. A pod selector resolves
-the schedule's target — a namespace, a label selector and an optional container
-filter — into a concrete list of containers, and a checkpoint creator performs the
-checkpoint by calling the kubelet's `checkpoint` endpoint through the Kubernetes
-API server proxy. The operator therefore never talks to nodes directly, and new
-trigger types can be added without touching checkpoint mechanics. Progress is
-reported back on the resource itself through status conditions and counters, and
-the resulting archives are cleaned up by the operator's existing retention
-policies.
-
-The scope grew during the programme, because real workloads are not single
-containers. In addition to the scheduling work, I added a WorkloadCheckpoint CRD
-that checkpoints a whole Deployment or StatefulSet as one unit, a coordinated mode
-that freezes all replicas of a distributed application at a consistent point using
-a per-node agent and CRIU's action-script hook, CSI volume snapshots taken at
-checkpoint time, external S3-compatible checkpoint storage, checkpoint pinning to
-exempt important archives from garbage collection, and a PodRestore CRD for the
-restore side.
-
-## work completed 
-
-### implementation
-
-#### 1. CheckpointSchedule: automated policy-based checkpointing
+### 1. CheckpointSchedule: automated policy-based checkpointing
 
 *[PR #101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101) — merged 4 June 2026*
 
@@ -107,14 +106,7 @@ existing controllers. One correctness fix landed in the same series: a checkpoin
 archive can be observed while the kubelet is still writing it, so the controller
 had to learn to recognise an incomplete archive rather than treat it as valid.
 
-On the test side, the controller-runtime fake client was vendored so the unit tests
-can exercise the reconciler without a cluster, and the integration tests skip
-cleanly when envtest assets are not installed instead of failing the build. Radostin
-added the user-facing documentation for the resource, a CI job that runs the Go unit
-tests on every pull request, and the BATS end-to-end tests for the new CRD in the
-same pull request.
-
-#### 2. checkpoint pinning: protecting archives from garbage collection
+### 2. checkpoint pinning: protecting archives from garbage collection
 
 *[PR #108](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/108) — merged 17 June 2026*
 
@@ -159,7 +151,7 @@ One fix in the same area landed alongside: the GC's fsnotify handler had to lear
 ignore `.keep` files, since they appear in the watched directory but are not
 archives themselves.
 
-#### 3. PodRestore: dependency and CI work on the restore path
+### 3. PodRestore: dependency and CI work on the restore path
 
 *[PR #115](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/115) — merged 4 July 2026*
 
@@ -178,20 +170,13 @@ My contribution to this PR was the groundwork that let it build and ship:
   controller-runtime major version is not mechanical: it touched the manager setup
   and the generated deepcopy artifacts, and had to be validated against the whole
   existing controller set, not just the new code.
-- **CI for cri-proxy** — the proxy is a second binary with its own Dockerfile, so it
-  was invisible to the existing pipeline. I added a build job for it, with path
-  filters so it only runs when the proxy or its Dockerfile actually changes.
 
 Working on this PR is also what surfaced a cluster prerequisite that cost me time
 later and is worth recording: the kubelet checkpoint API returns `403` unless
 `kube-apiserver-kubelet-client` is authorised to create `nodes/checkpoint`. Every
 checkpoint path in this project depends on it.
 
-### ongoing work
-
-The three pull requests below are open and under review at the time of writing.
-
-#### 4. CheckpointArchive and external storage groundwork
+### 4. CheckpointArchive and external storage groundwork
 
 *[PR #132](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/132) — open*
 
@@ -227,7 +212,7 @@ The point of splitting it this way is that the whole surface is reviewable and
 inert: nothing uploads anything yet, and the syncer that will do the uploading can
 land as a separate change against a CRD that already exists.
 
-#### 5. Volume snapshots for checkpoint/restore consistency
+### 5. Volume snapshots for checkpoint/restore consistency
 
 *[PR #133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133) — open, fixes [#122](https://github.com/checkpoint-restore/checkpoint-restore-operator/issues/122)*
 
@@ -261,7 +246,7 @@ Vendoring that client would pin the operator's Kubernetes library versions again
 second project's, which is exactly the kind of upgrade friction the dependency bump
 in #115 had already shown to be expensive.
 
-#### 6. WorkloadCheckpoint and coordinated checkpointing
+### 6. WorkloadCheckpoint and coordinated checkpointing
 
 *[PR #138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138) — open*
 
@@ -290,6 +275,22 @@ ensures the action script is in place, an HTTP client in the controller for
 delivering maps, and a node-agent DaemonSet plus a coordinator Service in the Helm
 chart.
 
+## testing and CI
+
+- **unit tests** — the controller-runtime fake client was vendored so the reconciler
+  can be exercised without a live cluster; all trigger paths and edge cases are
+  covered at this level.
+- **integration tests** — skip cleanly when envtest assets are not installed rather
+  than failing the build, so the test suite is usable in environments without a full
+  Kubernetes toolchain.
+- **e2e / BATS** — end-to-end tests for the `CheckpointSchedule` CRD were added in
+  the same pull request as the feature, covering the full create-trigger-checkpoint-cleanup
+  cycle against a real cluster.
+- **CI changes** — a Go unit test job was added to run on every pull request. A
+  separate build job for `cri-proxy` was wired in with path filters so it only runs
+  when the proxy or its Dockerfile actually changes, keeping CI fast for unrelated
+  changes.
+
 ## current state
 
 Five pull requests have been merged. The operator can now create checkpoints automatically via time, resource, event and annotation triggers, protect individual archives from garbage collection, restore containers through a `PodRestore` resource, and checkpoint entire workloads as one unit with optional coordinated freeze. Three pull requests are open and under review; once they land the operator will cover the full lifecycle — automated creation, consistent volume snapshots, retention with pinning, external replication, and restore.
@@ -305,32 +306,61 @@ Five pull requests have been merged. The operator can now create checkpoints aut
 | [#133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133) | CSI volume snapshots for checkpoint/restore consistency | open |
 | [#138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138) | WorkloadCheckpoint CRD and coordinated checkpointing | open |
 
+## challenges and design decisions
 
+### restore vs checkpoint
 
-## challenges
+Taking a checkpoint is one call to a kubelet endpoint; there is no equivalent API
+for bringing an archive back. The restore has to reach the container runtime on the
+node holding the archive — exactly what the operator is otherwise careful never to
+do. **Radostin Stoyanov's** `cri-proxy` design solved this: a small node-side
+component owns the runtime interaction, and the operator drives it through a
+`PodRestore` resource instead of doing the restore itself. That kept the operator a
+plain Kubernetes API client and confined node-level access to one narrow binary.
 
-**Restoring is much harder than checkpointing.** Taking a checkpoint is one call to
-a kubelet endpoint; there is no equivalent API for bringing an archive back. The
-restore has to reach the container runtime on the node holding the archive — exactly
-what the operator is otherwise careful never to do. Radostin's `cri-proxy` design
-solved this: a small node-side component owns the runtime interaction, and the
-operator drives it through a `PodRestore` resource instead of doing the restore
-itself. That kept the operator a plain Kubernetes API client and confined node-level
-access to one narrow binary. It also shaped how I built the node-agent for
-coordinated checkpointing later — same shape, same reasoning.
+### resource thresholds
 
-**There is no correct default for a resource threshold.** I spent a while trying to
+There is no correct default for a resource threshold. I spent a while trying to
 justify a pair of numbers for "high CPU" before concluding that the right threshold
 is a property of the workload, not of the operator: a batch job at 95% CPU is
 healthy, a latency-sensitive service at 95% is already in trouble. So `upper` and
 `lower` are optional with no default — an unset bound is not checked, rather than
 checked against a number the user never chose. The sample manifest suggests memory
-`upper: 80` and CPU `upper: 90` as a clearly tunable starting point. Two decisions
-followed from the same reasoning: thresholds are percentages of the container's
-limit rather than absolute values, so a schedule stays meaningful across
-differently-sized replicas, and containers with no limit are skipped.
+`upper: 80` and CPU `upper: 90` as a clearly tunable starting point. Thresholds are
+percentages of the container's limit rather than absolute values, so a schedule stays
+meaningful across differently-sized replicas, and containers with no limit are skipped.
 
-## acknowledgements 
+### controller vs node trust boundary
+
+The operator is a Kubernetes API client and should stay one. Every path that needs
+to touch a node — the restore, the coordinated checkpoint agent — was designed as a
+narrow node-side binary driven by a Kubernetes resource, not as a capability folded
+into the operator itself. The `cri-proxy` and the coordinated checkpoint node-agent
+both follow the same pattern: the operator delivers intent over HTTP or through a
+resource, and the node-side component owns the privileged action. This keeps the
+trust boundary explicit and auditable.
+
+### Kubernetes dependency upgrades
+
+Bumping `k8s.io/*` to v0.36.2 and controller-runtime to v0.24.1 for the PodRestore
+PR was not mechanical. A major version bump on controller-runtime touched the manager
+setup and the generated deepcopy artifacts, and every existing controller had to be
+validated against the new client — not just the new code. The lesson carried forward:
+the decision to address `VolumeSnapshot`s as unstructured objects in #133 was made
+specifically to avoid pinning the operator's Kubernetes library versions against the
+external-snapshotter's, which would create the same upgrade friction again.
+
+### consistency across checkpoint paths
+
+The operator has multiple checkpoint-creation paths: the schedule trigger, the
+annotation trigger, the event trigger, the resource trigger, and the forensic
+snapshot chain controller. Any new feature that records something at checkpoint time
+— `CheckpointArchive` records, volume snapshots — has to be wired into every one of
+those paths, not just the obvious ones. `recordCheckpointArchiveIfEnabled` in #132
+and `snapshotVolumes` in #133 were both wired at all five call sites deliberately,
+so the feature is consistent regardless of how the checkpoint was triggered.
+
+## acknowledgements
 
 My deepest thanks go to **Radostin Stoyanov**, who mentored this project day to day.
 He reviewed essentially every patch I wrote, and the reviews were the most valuable
