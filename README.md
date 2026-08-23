@@ -172,16 +172,16 @@ DaemonSet plus coordinator Service in the Helm chart.
 
 Five pull requests have been merged. The operator can now create checkpoints automatically via time, resource, event and annotation triggers, protect individual archives from garbage collection, restore containers through a `PodRestore` resource, and checkpoint entire workloads as one unit with optional coordinated freeze. Three pull requests are open and under review; once they land the operator will cover the full lifecycle — automated creation, consistent volume snapshots, retention with pinning, external replication, and restore.
 
-| # | title | status |
-| --- | --- | --- |
-| [#101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101) | CheckpointSchedule CRD, controller and four checkpoint triggers | merged |
-| [#108](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/108) | Checkpoint pinning via `.keep` marker files | merged |
-| [#115](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/115) | PodRestore and cri-proxy — dependency bump and CI job (shared PR) | merged |
-| [#107](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/107) | Fix nil pointer panic in `applyPolicies` when no CheckpointRestoreOperator exists | merged |
-| [#106](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/106) | Downgrade transient metrics-not-found to an INFO log | merged |
-| [#132](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/132) | CheckpointArchive CRD and external storage groundwork | open |
-| [#133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133) | CSI volume snapshots for checkpoint/restore consistency | open |
-| [#138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138) | WorkloadCheckpoint CRD and coordinated checkpointing | open |
+| # | title |
+| --- | --- |
+| [#101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101) | CheckpointSchedule CRD, controller and four checkpoint triggers |
+| [#108](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/108) | Checkpoint pinning via `.keep` marker files |
+| [#115](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/115) | PodRestore and cri-proxy — dependency bump and CI job (shared PR) |
+| [#107](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/107) | Fix nil pointer panic in `applyPolicies` when no CheckpointRestoreOperator exists |
+| [#106](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/106) | Downgrade transient metrics-not-found to an INFO log |
+| [#132](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/132) | CheckpointArchive CRD and external storage groundwork |
+| [#133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133) | CSI volume snapshots for checkpoint/restore consistency |
+| [#138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138) | WorkloadCheckpoint CRD and coordinated checkpointing |
 
 ## Challenges and Design Decisions
 
