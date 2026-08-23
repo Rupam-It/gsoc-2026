@@ -10,9 +10,19 @@ proposal: https://docs.google.com/document/d/1MVgEdcJo199HZV5a6rC9gdAIepxJ_NAQpg
 
 ## Overview
 
-This project extends the [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator) to make it a complete checkpoint lifecycle manager. Administrators now declare both *when* checkpoints are created and *how long* they are kept as Kubernetes resources, with no custom scripting required.
+The [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator)
+could already garbage-collect archives — but it had no way to create them
+automatically. Every checkpoint had to be triggered by hand.
 
-The work introduces a `CheckpointSchedule` CRD with four independent trigger types (time, resource, event, annotation), checkpoint pinning to protect archives from garbage collection, a `WorkloadCheckpoint` CRD for whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots for checkpoint/restore consistency, external S3-compatible storage groundwork via a `CheckpointArchive` CRD and a `checkpoint-syncer` DaemonSet, and a `PodRestore` CRD for the restore side. Five pull requests have been merged; three are open and under review.
+This project closes that gap. It adds a full scheduling layer: administrators declare
+*when* checkpoints should be taken (time, resource usage, cluster events, or
+application signals) and the operator handles the rest. On top of that, this project
+adds checkpoint pinning to protect specific archives from GC rotation,
+whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots
+for consistent checkpoint/restore, external S3-compatible storage groundwork for
+cross-node restore, and a `PodRestore` CRD to drive the restore side.
+
+Five pull requests merged; three open and under review.
 
 ## Architecture
 
@@ -20,9 +30,9 @@ The work introduces a `CheckpointSchedule` CRD with four independent trigger typ
 
 ## Work Completed
 
-### 1. CheckpointSchedule: automated policy-based checkpointing
+### 1. CheckpointSchedule: Automated Policy-Based Checkpointing
 
-*[PR #101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101) 
+[PR #101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101)
 
 The core deliverable of the proposal: a `CheckpointSchedule` CRD with four
 independent trigger types, backed by a controller that turns a declarative policy
@@ -40,9 +50,9 @@ The four triggers:
 - **annotation-based** — lets a pod signal checkpoint-readiness by annotating itself.
 
 
-### 2. checkpoint pinning: protecting archives from garbage collection
+### 2. Checkpoint Pinning: Protecting Archives from Garbage Collection
 
-*[PR #108](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/108)
+[PR #108](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/108)
 
 Once checkpointing is policy-driven, deletion is too — and that creates a risk: a
 checkpoint taken at the moment a bug reproduced, or held for a migration, can be
@@ -58,9 +68,9 @@ if all remaining candidates are pinned the operator logs a warning instead of
 silently doing nothing. Pin state is re-read on every GC cycle with no cache, so
 changes take effect on the next pass.
 
-### 3. PodRestore: dependency and CI work on the restore path
+### 3. PodRestore: Dependency Groundwork and CI
 
-*[PR #115](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/115)
+[PR #115](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/115)
 
 This pull request completed the restore side of the lifecycle: a `PodRestore` CRD
 and controller, and a node-side `cri-proxy` that performs the actual restore through
@@ -77,9 +87,9 @@ Working on this also surfaced an important cluster prerequisite: the kubelet
 checkpoint API returns `403` unless `kube-apiserver-kubelet-client` is authorised to
 create `nodes/checkpoint`. Every checkpoint path in this project depends on it.
 
-### 4. CheckpointArchive and external storage groundwork
+### 4. CheckpointArchive and External Storage Groundwork
 
-*[PR #132](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/132)
+[PR #132](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/132)
 
 Archives live on the node that created them — a problem for cross-node restores and
 a single point of failure if that node is lost. This PR lays the groundwork for
@@ -104,9 +114,9 @@ The core additions:
 The design is intentionally inert: nothing uploads yet. The actual syncer lands as a
 follow-on change against a CRD that already exists and is already wired in.
 
-### 5. Volume snapshots for checkpoint/restore consistency
+### 5. Volume Snapshots for Checkpoint/Restore Consistency
 
-*[PR #133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133)
+[PR #133](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/133)
 
 A checkpoint captures process state, not disk state. Restoring against a persistent
 volume that has moved on since the checkpoint was taken gives you a process whose
@@ -128,9 +138,9 @@ Key design choices:
   external-snapshotter typed client, avoiding the version-pinning friction that the
   dependency bump in PR #115 had already demonstrated to be costly.
 
-### 6. WorkloadCheckpoint and coordinated checkpointing
+### 6. WorkloadCheckpoint and Coordinated Checkpointing
 
-*[PR #138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138)
+[PR #138](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/138)
 
 Single-container checkpointing is not enough for real workloads. A Deployment's
 replicas share in-flight state, and checkpointing them sequentially produces
@@ -185,7 +195,7 @@ Five pull requests have been merged. The operator can now create checkpoints aut
 
 ## Challenges and Design Decisions
 
-### restore vs checkpoint
+### Restore vs Checkpoint
 
 Taking a checkpoint is one call to a kubelet endpoint; there is no equivalent API
 for restore. The restore has to reach the container runtime on the node holding the
@@ -197,19 +207,18 @@ operator a plain Kubernetes API client and confines all node-level access to one
 narrow binary — a clean separation that made the restore path straightforward to
 reason about and audit.
 
-### resource thresholds
+### Resource Thresholds
 
-There is no correct default for a resource threshold. I spent a while trying to
-justify a pair of numbers for "high CPU" before concluding that the right threshold
-is a property of the workload, not of the operator: a batch job at 95% CPU is
-healthy, a latency-sensitive service at 95% is already in trouble. So `upper` and
+There is no correct default for a resource threshold. The right value is a property
+of the workload, not the operator: a batch job at 95% CPU is healthy, a
+latency-sensitive service at 95% is already in trouble. So `upper` and
 `lower` are optional with no default — an unset bound is not checked, rather than
 checked against a number the user never chose. The sample manifest suggests memory
 `upper: 80` and CPU `upper: 90` as a clearly tunable starting point. Thresholds are
 percentages of the container's limit rather than absolute values, so a schedule stays
 meaningful across differently-sized replicas, and containers with no limit are skipped.
 
-### controller vs node trust boundary
+### Controller vs Node Trust Boundary
 
 The operator is a Kubernetes API client and should stay one. Every path that needs
 to touch a node — the restore, the coordinated checkpoint agent — was designed as a
@@ -219,7 +228,7 @@ both follow the same pattern: the operator delivers intent over HTTP or through 
 resource, and the node-side component owns the privileged action. This keeps the
 trust boundary explicit and auditable.
 
-### Kubernetes dependency upgrades
+### Kubernetes Dependency Upgrades
 
 Bumping `k8s.io/*` to v0.36.2 and controller-runtime to v0.24.1 for the PodRestore
 PR was not mechanical. A major version bump on controller-runtime touched the manager
@@ -229,7 +238,7 @@ the decision to address `VolumeSnapshot`s as unstructured objects in #133 was ma
 specifically to avoid pinning the operator's Kubernetes library versions against the
 external-snapshotter's, which would create the same upgrade friction again.
 
-### consistency across checkpoint paths
+### Consistency Across Checkpoint Paths
 
 The operator has multiple checkpoint-creation paths: the schedule trigger, the
 annotation trigger, the event trigger, the resource trigger, and the forensic
