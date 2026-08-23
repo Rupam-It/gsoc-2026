@@ -10,19 +10,16 @@ proposal: https://docs.google.com/document/d/1MVgEdcJo199HZV5a6rC9gdAIepxJ_NAQpg
 
 ## Overview
 
-The [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator)
-could already garbage-collect archives — but it had no way to create them
-automatically. Every checkpoint had to be triggered by hand.
+This project extends the [checkpoint-restore-operator](https://github.com/checkpoint-restore/checkpoint-restore-operator) to make it a complete checkpoint lifecycle manager. Prior to this project, the operator had no scheduling — checkpoints were created manually. Administrators now declare both *when* checkpoints are created and *how long* they are kept as Kubernetes resources, with no custom scripting required.
 
-This project closes that gap. It adds a full scheduling layer: administrators declare
-*when* checkpoints should be taken (time, resource usage, cluster events, or
-application signals) and the operator handles the rest. On top of that, this project
-adds checkpoint pinning to protect specific archives from GC rotation,
-whole-workload checkpointing with optional coordinated freeze, CSI volume snapshots
-for consistent checkpoint/restore, external S3-compatible storage groundwork for
-cross-node restore, and a `PodRestore` CRD to drive the restore side.
+The work introduces:
 
-Five pull requests merged; three open and under review.
+- **`CheckpointSchedule` CRD** — four trigger types (time, resource, event, annotation)
+- **Checkpoint pinning** — protect specific archives from GC rotation via `.keep` files
+- **`WorkloadCheckpoint` CRD** — whole-workload checkpointing with optional coordinated freeze
+- **CSI volume snapshots** — consistent checkpoint/restore for stateful workloads
+- **`CheckpointArchive` CRD** — external S3-compatible storage groundwork for cross-node restore
+- **`PodRestore` CRD** — restore side of the lifecycle
 
 ## Architecture
 
