@@ -24,34 +24,20 @@ The work introduces a `CheckpointSchedule` CRD with four independent trigger typ
 
 *[PR #101](https://github.com/checkpoint-restore/checkpoint-restore-operator/pull/101) 
 
-This was the core deliverable of the proposal: the CRD, the controller and the four
-trigger subsystems that turn a declarative policy into actual checkpoints.
+The core deliverable of the proposal: a `CheckpointSchedule` CRD with four
+independent trigger types, backed by a controller that turns a declarative policy
+into actual kubelet checkpoint calls — no scripting required.
 
-The `CheckpointSchedule` API type defines the target and the triggers. The target
-is a `namespace`, a label `selector` and an optional `containerNames` filter; the
-triggers are four independent, individually optional fields. Status carries
-`conditions`, `lastCheckpointTime` and `checkpointsCreated` so that a user can see
-what the schedule has actually done.
+All four triggers share two helpers: a **pod selector** that resolves a schedule's
+target into running containers, and a **checkpoint creator** that calls the kubelet
+endpoint through the API server proxy, so the operator never talks to nodes directly.
 
-Two shared helpers sit underneath every trigger:
+The four triggers:
 
-- a **pod selector** that resolves a schedule's target into a concrete list of
-  pods and containers, skipping anything that is not running;
-- a **checkpoint creator** that performs the checkpoint itself by calling the
-  kubelet's `checkpoint` endpoint through the Kubernetes API server proxy. Keeping
-  this in one place means the operator never talks to nodes directly, and every
-  trigger inherits the same error handling and authentication path.
-
-The four triggers were then added on top of those helpers:
-
-- **time-based** — a periodic runner that fires on the schedule's `interval`;
-- **resource-based** — polls container CPU and memory usage and fires when it
-  crosses a configured upper or lower bound;
-- **event-based** — watches Kubernetes events and fires on the ones the schedule
-  names, such as node drain, pod eviction and preemption;
-- **annotation-based** — lets an application signal from inside the cluster by
-  annotating its own pod, which covers the cases where only the application knows
-  it has reached a safe point to checkpoint.
+- **time-based** — fires on a configured `interval`;
+- **resource-based** — fires when container CPU or memory crosses a configured bound;
+- **event-based** — fires on named Kubernetes events (node drain, eviction, preemption);
+- **annotation-based** — lets a pod signal checkpoint-readiness by annotating itself.
 
 
 ### 2. checkpoint pinning: protecting archives from garbage collection
@@ -202,12 +188,14 @@ Five pull requests have been merged. The operator can now create checkpoints aut
 ### restore vs checkpoint
 
 Taking a checkpoint is one call to a kubelet endpoint; there is no equivalent API
-for bringing an archive back. The restore has to reach the container runtime on the
-node holding the archive — exactly what the operator is otherwise careful never to
-do. **Radostin Stoyanov's** `cri-proxy` design solved this: a small node-side
-component owns the runtime interaction, and the operator drives it through a
-`PodRestore` resource instead of doing the restore itself. That kept the operator a
-plain Kubernetes API client and confined node-level access to one narrow binary.
+for restore. The restore has to reach the container runtime on the node holding the
+archive — exactly what the operator is otherwise careful never to do.
+
+The solution was `cri-proxy`: a small node-side component that owns the runtime
+interaction, driven by the operator through a `PodRestore` resource. This keeps the
+operator a plain Kubernetes API client and confines all node-level access to one
+narrow binary — a clean separation that made the restore path straightforward to
+reason about and audit.
 
 ### resource thresholds
 
@@ -253,17 +241,10 @@ so the feature is consistent regardless of how the checkpoint was triggered.
 
 ## Acknowledgements
 
-My deepest thanks go to **Radostin Stoyanov**, who mentored this project day to day.
-He reviewed essentially every patch I wrote, and the reviews were the most valuable
-part of my summer — he pushed me to split large changes into reviewable commits, to
-justify design decisions rather than defend them, and to think about the trust
-boundary between the operator and the node before writing code. The `cri-proxy`
-design that unblocked the restore path was his, and much of how I now approach
-Kubernetes controller work I learned directly from his feedback. He was patient with
-my mistakes and consistently generous with his time.
-
-Thanks also to my other mentors, **Adrian Reber** and **Prajwal Nadig**, and to the
-CRIU community and Google Summer of Code for the opportunity.
+Thanks to **Radostin Stoyanov** for the mentorship, the thorough reviews, and the
+`cri-proxy` idea that made the restore path possible. Thanks also to **Adrian Reber**
+and **Prajwal Nadig**, and to the CRIU community and Google Summer of Code for the
+opportunity.
 
 ## Future Work
 
