@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0,8 3,0 6" fill="#555"/>
+    </marker>
+    <marker id="arr-c" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0,8 3,0 6" fill="#00acc1"/>
+    </marker>
+  </defs>
+
+  <!-- background -->
+  <rect width="960" height="700" fill="#f8f9fa" rx="10"/>
+
+  <!-- title -->
+  <text x="480" y="36" text-anchor="middle" font-size="17" font-weight="bold" fill="#1a237e">checkpoint-restore-operator — Architecture</text>
+
+  <!-- ═══ Kubernetes Resources banner ═══ -->
+  <!-- box: y=52, h=36, bottom=88 -->
+  <rect x="30" y="52" width="900" height="36" rx="6" fill="#e8eaf6" stroke="#5c6bc0" stroke-width="1.5"/>
+  <text x="480" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="#283593">Kubernetes Resources</text>
+
+  <!-- ═══ CRD row ═══ -->
+  <!-- boxes: y=102, h=64, bottom=166 -->
+  <!-- text lines baseline: y=120 (title bold-12), y=137 (sub-11), y=153 (sub-11) — clearance 13px -->
+
+  <!-- CheckpointSchedule -->
+  <rect x="30" y="102" width="205" height="64" rx="6" fill="#fff3e0" stroke="#fb8c00" stroke-width="1.5"/>
+  <text x="132" y="120" text-anchor="middle" font-size="12" font-weight="bold" fill="#e65100">CheckpointSchedule</text>
+  <text x="132" y="137" text-anchor="middle" font-size="11" fill="#bf360c">time · resource</text>
+  <text x="132" y="153" text-anchor="middle" font-size="11" fill="#bf360c">event · annotation</text>
+
+  <!-- WorkloadCheckpoint -->
+  <rect x="262" y="102" width="205" height="64" rx="6" fill="#e8f5e9" stroke="#43a047" stroke-width="1.5"/>
+  <text x="364" y="120" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b5e20">WorkloadCheckpoint</text>
+  <text x="364" y="137" text-anchor="middle" font-size="11" fill="#2e7d32">whole-workload</text>
+  <text x="364" y="153" text-anchor="middle" font-size="11" fill="#2e7d32">coordinated freeze</text>
+
+  <!-- CheckpointArchive -->
+  <rect x="494" y="102" width="205" height="64" rx="6" fill="#e3f2fd" stroke="#1e88e5" stroke-width="1.5"/>
+  <text x="596" y="120" text-anchor="middle" font-size="12" font-weight="bold" fill="#0d47a1">CheckpointArchive</text>
+  <text x="596" y="137" text-anchor="middle" font-size="11" fill="#1565c0">per-archive record</text>
+  <text x="596" y="153" text-anchor="middle" font-size="11" fill="#1565c0">S3-compatible sync</text>
+
+  <!-- PodRestore -->
+  <rect x="726" y="102" width="204" height="64" rx="6" fill="#fce4ec" stroke="#e91e63" stroke-width="1.5"/>
+  <text x="828" y="120" text-anchor="middle" font-size="12" font-weight="bold" fill="#880e4f">PodRestore</text>
+  <text x="828" y="137" text-anchor="middle" font-size="11" fill="#ad1457">restore declaration</text>
+  <text x="828" y="153" text-anchor="middle" font-size="11" fill="#ad1457">cross-node gating</text>
+
+  <!-- CRDs → Controllers (y=166 to y=188) -->
+  <line x1="132" y1="166" x2="132" y2="188" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="364" y1="166" x2="364" y2="188" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="596" y1="166" x2="596" y2="188" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="828" y1="166" x2="828" y2="188" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ Controllers banner ═══ -->
+  <!-- box: y=188, h=36, bottom=224 -->
+  <rect x="30" y="188" width="900" height="36" rx="6" fill="#ede7f6" stroke="#7e57c2" stroke-width="1.5"/>
+  <text x="480" y="211" text-anchor="middle" font-size="14" font-weight="bold" fill="#311b92">Controllers  (controller-runtime reconcilers)</text>
+
+  <!-- Controllers → checkpoint path (x=245) and restore path (x=715) -->
+  <!-- y=224 to y=244, gap=20 -->
+  <line x1="245" y1="224" x2="245" y2="244" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="715" y1="224" x2="715" y2="244" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ checkpoint path box ═══ -->
+  <!-- box: y=244, h=66, bottom=310 -->
+  <!-- text: title y=264, sub1 y=281, sub2 y=297 — clearance 13px -->
+  <rect x="30" y="244" width="430" height="66" rx="6" fill="#fff9c4" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="245" y="264" text-anchor="middle" font-size="12" font-weight="bold" fill="#f57f17">checkpoint path</text>
+  <text x="245" y="281" text-anchor="middle" font-size="11" fill="#e65100">kubelet checkpoint API</text>
+  <text x="245" y="297" text-anchor="middle" font-size="11" fill="#e65100">via kube-apiserver proxy</text>
+
+  <!-- ═══ restore path box ═══ -->
+  <!-- box: y=244, h=66, bottom=310 -->
+  <rect x="500" y="244" width="430" height="66" rx="6" fill="#fce4ec" stroke="#e91e63" stroke-width="1.5"/>
+  <text x="715" y="264" text-anchor="middle" font-size="12" font-weight="bold" fill="#880e4f">restore path</text>
+  <text x="715" y="281" text-anchor="middle" font-size="11" fill="#ad1457">cri-proxy  (node-side)</text>
+  <text x="715" y="297" text-anchor="middle" font-size="11" fill="#ad1457">container runtime bridge</text>
+
+  <!-- path boxes → kubelet / restored workload (y=310 to y=330, gap=20) -->
+  <line x1="245" y1="310" x2="245" y2="330" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="715" y1="310" x2="715" y2="330" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ kubelet box ═══ -->
+  <!-- box: y=330, h=52, bottom=382 -->
+  <!-- text: title y=350, sub y=367 — clearance 15px -->
+  <rect x="30" y="330" width="430" height="52" rx="6" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.5"/>
+  <text x="245" y="350" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a148c">kubelet</text>
+  <text x="245" y="367" text-anchor="middle" font-size="11" fill="#6a1b9a">POST /checkpoint/{ns}/{pod}/{container}</text>
+
+  <!-- ═══ restored workload box ═══ -->
+  <!-- box: y=330, h=52, bottom=382 -->
+  <rect x="500" y="330" width="430" height="52" rx="6" fill="#e8f5e9" stroke="#43a047" stroke-width="1.5"/>
+  <text x="715" y="350" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b5e20">restored workload</text>
+  <text x="715" y="367" text-anchor="middle" font-size="11" fill="#2e7d32">container re-created from checkpoint archive</text>
+
+  <!-- kubelet → node-agent dashed (y=382 to y=402, gap=20) -->
+  <line x1="245" y1="382" x2="245" y2="402" stroke="#00acc1" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr-c)"/>
+
+  <!-- ═══ node-agent box (coordinated mode, dashed border) ═══ -->
+  <!-- box: y=402, h=68, bottom=470 -->
+  <!-- text: title y=422, sub1 y=439, sub2 y=455 — clearance 15px -->
+  <rect x="30" y="402" width="430" height="68" rx="6" fill="#e0f7fa" stroke="#00acc1" stroke-width="1.5" stroke-dasharray="7,4"/>
+  <text x="245" y="422" text-anchor="middle" font-size="12" font-weight="bold" fill="#006064">node-agent + coordinator barrier</text>
+  <text x="245" y="439" text-anchor="middle" font-size="11" fill="#00838f">coordinated mode only</text>
+  <text x="245" y="455" text-anchor="middle" font-size="11" fill="#00838f">full-mesh map · CRIU action-script hook</text>
+
+  <!-- node-agent → archives (y=470 to y=490, gap=20) -->
+  <line x1="245" y1="470" x2="245" y2="490" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ archives box ═══ -->
+  <!-- box: y=490, h=50, bottom=540 -->
+  <!-- text: title y=510, sub y=526 — clearance 14px -->
+  <rect x="30" y="490" width="430" height="50" rx="6" fill="#eceff1" stroke="#607d8b" stroke-width="1.5"/>
+  <text x="245" y="510" text-anchor="middle" font-size="13" font-weight="bold" fill="#263238">local checkpoint archives</text>
+  <text x="245" y="526" text-anchor="middle" font-size="10" fill="#455a64">/var/lib/kubelet/checkpoints/</text>
+
+  <!-- archives → GC / syncer / VolumeSnapshot (y=540 to y=566, gap=26 for branching) -->
+  <line x1="95"  y1="540" x2="95"  y2="566" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="245" y1="540" x2="245" y2="566" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="395" y1="540" x2="395" y2="566" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ GC box ═══ -->
+  <!-- box: y=566, w=130, h=62, bottom=628 -->
+  <!-- cx=95. text: title y=584, sub1 y=601, sub2 y=614 — clearance 14px -->
+  <rect x="30" y="566" width="130" height="62" rx="6" fill="#ffcdd2" stroke="#e53935" stroke-width="1.5"/>
+  <text x="95" y="584" text-anchor="middle" font-size="12" font-weight="bold" fill="#b71c1c">GC</text>
+  <text x="95" y="601" text-anchor="middle" font-size="11" fill="#c62828">pinning-aware</text>
+  <text x="95" y="614" text-anchor="middle" font-size="10" fill="#c62828">honours .keep</text>
+
+  <!-- ═══ syncer DaemonSet box ═══ -->
+  <!-- box: x=180, y=566, w=130, h=62, cx=245 -->
+  <rect x="180" y="566" width="130" height="62" rx="6" fill="#e3f2fd" stroke="#1e88e5" stroke-width="1.5"/>
+  <text x="245" y="584" text-anchor="middle" font-size="12" font-weight="bold" fill="#0d47a1">syncer DaemonSet</text>
+  <text x="245" y="601" text-anchor="middle" font-size="10" fill="#1565c0">archive records</text>
+  <text x="245" y="614" text-anchor="middle" font-size="10" fill="#1565c0">uploads to S3</text>
+
+  <!-- syncer → S3 (y=628 to y=648, gap=20) -->
+  <line x1="245" y1="628" x2="245" y2="648" stroke="#777" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- ═══ S3 box ═══ -->
+  <!-- box: x=180, y=648, w=130, h=34, bottom=682 -->
+  <!-- text: y=668 — clearance 14px -->
+  <rect x="180" y="648" width="130" height="34" rx="6" fill="#bbdefb" stroke="#1e88e5" stroke-width="1.5"/>
+  <text x="245" y="668" text-anchor="middle" font-size="12" fill="#0d47a1">S3-compatible storage</text>
+
+  <!-- ═══ VolumeSnapshot box ═══ -->
+  <!-- box: x=330, y=566, w=130, h=62, cx=395 -->
+  <rect x="330" y="566" width="130" height="62" rx="6" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.5"/>
+  <text x="395" y="584" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a148c">VolumeSnapshot</text>
+  <text x="395" y="601" text-anchor="middle" font-size="11" fill="#6a1b9a">CSI consistency</text>
+  <text x="395" y="614" text-anchor="middle" font-size="10" fill="#6a1b9a">BestEffort / Require</text>
+
+  <!-- ═══ Legend ═══ -->
+  <!-- box: x=500, y=402, w=430, h=240, bottom=642 -->
+  <rect x="500" y="402" width="430" height="240" rx="8" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2"/>
+  <text x="715" y="424" text-anchor="middle" font-size="13" font-weight="bold" fill="#424242">Legend</text>
+
+  <!-- solid arrow row: y=446 -->
+  <line x1="520" y1="446" x2="558" y2="446" stroke="#555" stroke-width="1.4" marker-end="url(#arr)"/>
+  <text x="566" y="450" font-size="12" fill="#424242">control / data flow</text>
+
+  <!-- dashed arrow row: y=468 -->
+  <line x1="520" y1="468" x2="558" y2="468" stroke="#00acc1" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr-c)"/>
+  <text x="566" y="472" font-size="12" fill="#424242">coordinated mode only</text>
+
+  <!-- swatches — each row 22px apart, starting y=490 -->
+  <rect x="520" y="488" width="16" height="13" rx="2" fill="#fff3e0" stroke="#fb8c00" stroke-width="1.4"/>
+  <text x="543" y="499" font-size="12" fill="#424242">CheckpointSchedule (trigger CRD)</text>
+
+  <rect x="520" y="510" width="16" height="13" rx="2" fill="#e8f5e9" stroke="#43a047" stroke-width="1.4"/>
+  <text x="543" y="521" font-size="12" fill="#424242">WorkloadCheckpoint (workload CRD)</text>
+
+  <rect x="520" y="532" width="16" height="13" rx="2" fill="#e3f2fd" stroke="#1e88e5" stroke-width="1.4"/>
+  <text x="543" y="543" font-size="12" fill="#424242">CheckpointArchive (storage CRD)</text>
+
+  <rect x="520" y="554" width="16" height="13" rx="2" fill="#fce4ec" stroke="#e91e63" stroke-width="1.4"/>
+  <text x="543" y="565" font-size="12" fill="#424242">PodRestore (restore CRD)</text>
+
+  <rect x="520" y="576" width="16" height="13" rx="2" fill="#e0f7fa" stroke="#00acc1" stroke-width="1.4" stroke-dasharray="5,3"/>
+  <text x="543" y="587" font-size="12" fill="#424242">optional node component</text>
+
+  <rect x="520" y="598" width="16" height="13" rx="2" fill="#ffcdd2" stroke="#e53935" stroke-width="1.4"/>
+  <text x="543" y="609" font-size="12" fill="#424242">garbage collection (GC)</text>
+
+  <rect x="520" y="620" width="16" height="13" rx="2" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.4"/>
+  <text x="543" y="631" font-size="12" fill="#424242">CSI volume snapshot</text>
+
+</svg>
