@@ -1,6 +1,6 @@
 # GSoC 2026 Final Report — Rupam
 
-project : https://summerofcode.withgoogle.com/programs/2026/projects/iGyBNWXX
+project : [Kubernetes Operator for Automated Policy-Based Checkpointing](https://summerofcode.withgoogle.com/programs/2026/projects/iGyBNWXX)
 
 mentors : **Radostin Stoyanov**, **Adrian Reber**, **Prajwal Nadig**
 
